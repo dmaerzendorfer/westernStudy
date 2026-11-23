@@ -186,6 +186,21 @@ export function playBeep(final: boolean) {
   osc.stop(t + len)
 }
 
+// Short bright ping when the hit chance reaches 100%
+export function playPing() {
+  if (!audio) return
+  const t = audio.currentTime
+  const osc = audio.createOscillator()
+  osc.type = 'sine'
+  osc.frequency.setValueAtTime(1760, t)
+  const gain = audio.createGain()
+  gain.gain.setValueAtTime(0.4, t)
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3)
+  osc.connect(gain).connect(audio.destination)
+  osc.start(t)
+  osc.stop(t + 0.3)
+}
+
 // Played on the phone of the player who was hit (src/assets/hit.mp3); synthesized until loaded
 export function playHit() {
   if (!audio || playSample('hit')) return

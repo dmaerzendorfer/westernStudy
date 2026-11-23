@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
-import { flash, playBeep, playCock, playHit, playShot, rumble } from './lib/device'
+import { flash, playBeep, playCock, playHit, playPing, playShot, rumble } from './lib/device'
 import { backToLobby, hitPlayer, playerId, serverNow, type Lobby } from './lib/lobby'
 import { drawRampMs, type Settings } from './settings'
 import { logInterrupted, logShot } from './lib/study'
@@ -15,7 +15,7 @@ type Particle = { id: number; hit: boolean; x: number; y: number; dx: number; ro
 const PARTICLE_MS = 1400
 
 // rampMs: time from full to 100% hit chance, drawn at random for every hold (= every shot)
-type Hold = { start: number; rampMs: number; full: boolean; raf: number }
+type Hold = { start: number; rampMs: number; full: boolean; maxed: boolean; raf: number }
 
 // Hit chance: base when the circle is full, then linear to 100% after rampMs more holding
 function chanceAt(s: Settings, heldMs: number, rampMs: number) {
@@ -76,10 +76,16 @@ export function GameScreen({ code, lobby }: Props) {
     const held = performance.now() - h.start
     setProgress(s.fillMs ? Math.min(1, held / s.fillMs) : 1)
     if (held >= s.fillMs) {
-      setChance(chanceAt(s, held, h.rampMs))
+      const c = chanceAt(s, held, h.rampMs)
+      setChance(c)
       if (!h.full) {
         h.full = true
         if (s.soundOn) playCock()
+      }
+      // Ping at 100%, only when the percentage is shown
+      if (c >= 1 && !h.maxed) {
+        h.maxed = true
+        if (s.soundOn && s.showIndicator === 1) playPing()
       }
     }
     h.raf = requestAnimationFrame(tick)
@@ -88,7 +94,7 @@ export function GameScreen({ code, lobby }: Props) {
   function onDown(e: PointerEvent<HTMLElement>) {
     if (counting || hold.current) return
     e.currentTarget.setPointerCapture(e.pointerId) // keep the hold if the finger slides
-    hold.current = { start: performance.now(), rampMs: drawRampMs(s), full: false, raf: 0 }
+    hold.current = { start: performance.now(), rampMs: drawRampMs(s), full: false, maxed: false, raf: 0 }
     tick()
   }
 
