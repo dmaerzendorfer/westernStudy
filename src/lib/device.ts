@@ -26,9 +26,27 @@ let torchTrack: MediaStreamTrack | null = null
 
 export const canVibrate = 'vibrate' in navigator
 
+// iOS has no Vibration API. iOS 18+ plays a haptic tick when a `<input type="checkbox" switch>`
+// is toggled through its label, so each non-zero request becomes one tick (no length control).
+// ponytail: undocumented WebKit hack, may need user activation; Capacitor Haptics if it breaks
+let iosSwitch: HTMLLabelElement | null = null
+function iosTick() {
+  if (!iosSwitch) {
+    iosSwitch = document.createElement('label')
+    iosSwitch.style.display = 'none'
+    const input = document.createElement('input')
+    input.type = 'checkbox'
+    input.setAttribute('switch', '')
+    iosSwitch.append(input)
+    document.body.append(iosSwitch)
+  }
+  iosSwitch.click()
+}
+
 // Returns false when the browser refused the call (no user activation, pattern rejected)
 export function vibrate(pattern: number | number[]) {
   if (canVibrate) return navigator.vibrate(pattern)
+  if (pattern !== 0) iosTick()
   console.debug('[vibrate]', pattern) // desktop has no vibration, log instead
   return false
 }
